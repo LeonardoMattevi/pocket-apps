@@ -1,0 +1,10 @@
+[
+  {
+    "id": "gym-tracker",
+    "name": "Gym & SNC Tracker",
+    "description": "Scheda di 5 giorni, sedute, carichi e timer di recupero.",
+    "path": "apps/gym-tracker/",
+    "icon": "apps/gym-tracker/icons/icon-192.png",
+    "color": "#0284c7"
+  }
+]

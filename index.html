@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pocket Apps</title>
+  <meta name="description" content="Una raccolta di piccole PWA in JavaScript vanilla." />
+  <meta name="theme-color" content="#0f1216" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+  <header class="top">
+    <h1>Pocket Apps</h1>
+    <p class="muted">Piccole app che funzionano anche offline. Apri un'app e aggiungila alla schermata Home.</p>
+  </header>
+
+  <main>
+    <input id="search" type="search" placeholder="Cerca un'app…" autocomplete="off" />
+    <ul id="appList" class="app-grid" aria-live="polite"></ul>
+    <p id="empty" class="muted" hidden>Nessuna app trovata.</p>
+  </main>
+
+  <footer class="muted">JavaScript vanilla · GitHub Pages</footer>
+
+  <template id="cardTpl">
+    <li>
+      <a class="app-card">
+        <img alt="" width="56" height="56" />
+        <span>
+          <strong class="name"></strong>
+          <span class="desc muted"></span>
+        </span>
+      </a>
+    </li>
+  </template>
+
+  <script type="module" src="assets/menu.js"></script>
+</body>
+</html>

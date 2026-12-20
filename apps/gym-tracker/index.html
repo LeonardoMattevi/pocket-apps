@@ -1,0 +1,1210 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Gym & SNC Tracker — 5 Giorni</title>
+  <meta name="theme-color" content="#0f1216" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <style>
+    /* Hybrid style: glass panels (glassmorphism) + soft raised/inset controls (neumorphism). Dark only. */
+    :root {
+      color-scheme: dark;
+      --bg: #0f1216;
+      --text: #e6edf3;
+      --muted: #9aa7b6;
+      --accent: #38bdf8;
+      --accent-strong: #0284c7;
+      --accent-2: #22c55e;
+      --warn: #f59e0b;
+      --danger: #f87171;
+
+      /* Glass */
+      --glass: rgba(255, 255, 255, 0.045);
+      --glass-border: rgba(255, 255, 255, 0.09);
+      --glass-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 12px 32px rgba(0, 0, 0, 0.35);
+      --blur: blur(18px) saturate(140%);
+
+      /* Neumorphic controls */
+      --control: #1a2029;
+      --shadow-dark: rgba(0, 0, 0, 0.55);
+      --shadow-light: rgba(255, 255, 255, 0.045);
+      --raised: 4px 4px 10px var(--shadow-dark), -3px -3px 8px var(--shadow-light);
+      --raised-sm: 2px 2px 6px var(--shadow-dark), -2px -2px 5px var(--shadow-light);
+      --inset: inset 3px 3px 7px var(--shadow-dark), inset -2px -2px 6px var(--shadow-light);
+
+      --radius: 18px;
+      --radius-sm: 12px;
+    }
+
+    * { box-sizing: border-box; }
+    html { background: var(--bg); }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      color: var(--text);
+      line-height: 1.45;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* Colour blobs behind the glass. Fixed, so they do not scroll. */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background:
+        radial-gradient(40rem 30rem at 5% -5%, rgba(56, 189, 248, 0.22), transparent 60%),
+        radial-gradient(34rem 28rem at 105% 30%, rgba(139, 92, 246, 0.18), transparent 60%),
+        radial-gradient(40rem 30rem at 25% 110%, rgba(34, 197, 94, 0.13), transparent 60%),
+        var(--bg);
+    }
+
+    /* ---------- Header ---------- */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      padding:
+        calc(10px + env(safe-area-inset-top))
+        calc(16px + env(safe-area-inset-right))
+        10px
+        calc(16px + env(safe-area-inset-left));
+      background: rgba(15, 18, 22, 0.55);
+      border-bottom: 1px solid var(--glass-border);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+      backdrop-filter: var(--blur);
+      -webkit-backdrop-filter: var(--blur);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand h1 { font-size: 1.05rem; margin: 0; letter-spacing: 0.01em; }
+    .pill {
+      font-size: 0.78rem;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: var(--control);
+      color: var(--accent);
+      text-decoration: none;
+      box-shadow: var(--raised-sm);
+    }
+    .pill:active { box-shadow: var(--inset); }
+
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    /* ---------- Controls (neumorphic) ---------- */
+    button, select, input, textarea {
+      font: inherit;
+      color: var(--text);
+      background: var(--control);
+      border: 1px solid rgba(255, 255, 255, 0.04);
+      border-radius: var(--radius-sm);
+      padding: 9px 12px;
+      min-height: 42px;
+    }
+
+    input, select, textarea { box-shadow: var(--inset); }
+    input::placeholder, textarea::placeholder { color: #6b7785; }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: rgba(56, 189, 248, 0.5);
+      box-shadow: var(--inset), 0 0 0 3px rgba(56, 189, 248, 0.15);
+    }
+
+    select {
+      appearance: none;
+      -webkit-appearance: none;
+      padding-right: 34px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%239aa7b6' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 12px center;
+    }
+
+    button {
+      cursor: pointer;
+      font-weight: 500;
+      box-shadow: var(--raised-sm);
+      transition: box-shadow 0.15s, transform 0.1s, background 0.15s, color 0.15s, border-color 0.15s;
+    }
+    button:hover { color: #fff; border-color: rgba(255, 255, 255, 0.08); }
+    button:active { box-shadow: var(--inset); transform: translateY(1px); }
+    button:focus-visible, .pill:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    button.primary {
+      background: linear-gradient(135deg, #38bdf8, var(--accent-strong));
+      border-color: transparent;
+      color: #fff;
+      font-weight: 600;
+      box-shadow: 0 6px 18px rgba(2, 132, 199, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    }
+    button.primary:active { box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.35); }
+    button.danger { color: var(--danger); }
+    button.danger:hover { color: #fecaca; border-color: rgba(248, 113, 113, 0.35); }
+
+    /* ---------- Layout ---------- */
+    main {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding:
+        16px
+        calc(16px + env(safe-area-inset-right))
+        calc(28px + env(safe-area-inset-bottom))
+        calc(16px + env(safe-area-inset-left));
+      display: grid;
+      gap: 16px;
+    }
+    .stack { display: grid; gap: 16px; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    /* Segmented tabs: an inset track with the active tab raised. */
+    .tabs {
+      display: flex;
+      gap: 6px;
+      padding: 6px;
+      width: fit-content;
+      max-width: 100%;
+      border-radius: 16px;
+      background: rgba(0, 0, 0, 0.22);
+      box-shadow: var(--inset);
+    }
+    .tabs button {
+      flex: 1;
+      white-space: nowrap;
+      background: transparent;
+      border-color: transparent;
+      color: var(--muted);
+      box-shadow: none;
+    }
+    .tabs button.primary {
+      background: linear-gradient(135deg, #38bdf8, var(--accent-strong));
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(2, 132, 199, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    }
+
+    /* ---------- Glass panels ---------- */
+    .panel {
+      background: var(--glass);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius);
+      box-shadow: var(--glass-shadow);
+      backdrop-filter: var(--blur);
+      -webkit-backdrop-filter: var(--blur);
+      padding: 16px;
+      display: grid;
+      gap: 14px;
+    }
+    .panel h2 { margin: 0; font-size: 1.1rem; }
+
+    .panel-head {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .divider {
+      border: 0;
+      height: 1px;
+      width: 100%;
+      margin: 0;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.14), transparent);
+    }
+
+    /* ---------- Week ---------- */
+    .week-nav {
+      display: grid;
+      grid-template-columns: 44px 1fr 44px;
+      gap: 8px;
+      align-items: center;
+    }
+    .icon-btn { padding: 0; font-size: 1.5rem; line-height: 1; border-radius: 50%; width: 44px; height: 44px; }
+    .week-label {
+      display: grid;
+      justify-items: center;
+      gap: 0;
+      padding: 2px 8px;
+      background: transparent;
+      border-color: transparent;
+      box-shadow: none;
+    }
+    .week-label:active { box-shadow: none; }
+
+    /* Seven compact day chips: the whole week fits on a phone. */
+    .week-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .day-card {
+      position: relative;
+      min-width: 0;
+      padding: 8px 2px 9px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      box-shadow: var(--raised-sm);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1px;
+      text-align: center;
+    }
+    .day-card .dow { font-size: 0.66rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+    .day-card .date { font-size: 1.15rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .day-card .tag { font-size: 0.66rem; color: var(--muted); white-space: nowrap; }
+    .day-card .plan { display: none; }
+    .day-card.rest .tag { opacity: 0.6; }
+    .day-card.today .date { color: var(--accent); }
+    .day-card.done::after {
+      content: "";
+      position: absolute;
+      bottom: 3px;
+      left: calc(50% - 3px);
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent-2);
+      box-shadow: 0 0 8px rgba(34, 197, 94, 0.8);
+    }
+    .day-card.selected {
+      background: linear-gradient(160deg, rgba(56, 189, 248, 0.26), rgba(56, 189, 248, 0.06));
+      border-color: rgba(56, 189, 248, 0.55);
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.2), 0 8px 22px rgba(2, 132, 199, 0.28);
+    }
+    .day-card.selected .tag { color: var(--text); }
+
+    @media (min-width: 821px) {
+      .week-grid { gap: 10px; }
+      .day-card { align-items: flex-start; text-align: left; padding: 12px; gap: 2px; }
+      .day-card .tag { font-size: 0.75rem; }
+      .day-card .plan { display: block; font-size: 0.8rem; font-weight: 600; margin-top: 4px; }
+    }
+
+    /* ---------- Session ---------- */
+    .snc-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+    }
+    .field { display: grid; gap: 6px; min-width: 0; }
+    .field label, .field-label { font-size: 0.78rem; color: var(--muted); }
+    /* Long option text must not push a select out of its panel. */
+    .field select, .field input, .field textarea { width: 100%; min-width: 0; }
+    textarea { resize: vertical; }
+
+    .progress-row { display: flex; align-items: center; gap: 10px; }
+    .progress {
+      flex: 1;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.3);
+      box-shadow: var(--inset);
+      overflow: hidden;
+    }
+    .progress > span {
+      display: block;
+      height: 100%;
+      width: 0;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #4ade80, #16a34a);
+      box-shadow: 0 0 10px rgba(34, 197, 94, 0.5);
+      transition: width 0.25s;
+    }
+
+    /* 1–5 scale: an inset track, the chosen value raised. */
+    .scale {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      padding: 5px;
+      border-radius: 14px;
+      background: rgba(0, 0, 0, 0.22);
+      box-shadow: var(--inset);
+    }
+    .scale button {
+      min-height: 40px;
+      padding: 6px 0;
+      font-weight: 700;
+      color: var(--muted);
+      background: transparent;
+      border-color: transparent;
+      box-shadow: none;
+    }
+    .scale button[aria-pressed="true"] {
+      color: #fff;
+      background: linear-gradient(135deg, #38bdf8, var(--accent-strong));
+      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    }
+    .scale-desc { font-size: 0.8rem; color: var(--muted); min-height: 1.2em; }
+
+    .complete-btn { width: 100%; min-height: 50px; font-weight: 600; }
+    .complete-btn.is-done {
+      color: #fff;
+      border-color: transparent;
+      background: linear-gradient(135deg, #4ade80, #16a34a);
+      box-shadow: 0 6px 18px rgba(34, 197, 94, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    }
+
+    .exercise-list { display: grid; gap: 12px; }
+    .ex-top {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+    }
+    /* Inside a glass panel (edit tab): no second blur, only a light tint. */
+    .ex-card {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 14px;
+      box-shadow: var(--raised-sm);
+      padding: 12px;
+      display: grid;
+      gap: 10px;
+      transition: background 0.2s, border-color 0.2s, box-shadow 0.2s;
+    }
+    /* Session exercises sit directly on the background: full glass, full width. */
+    .session-list .ex-card {
+      padding: 14px;
+      background: var(--glass);
+      border-color: var(--glass-border);
+      box-shadow: var(--glass-shadow);
+      backdrop-filter: var(--blur);
+      -webkit-backdrop-filter: var(--blur);
+    }
+    .session-list .ex-card .ex-top { align-items: flex-start; flex-wrap: nowrap; }
+    /* Done = a load or sets x reps is filled in. */
+    .session-list .ex-card.is-done {
+      background: rgba(34, 197, 94, 0.08);
+      border-color: rgba(34, 197, 94, 0.6);
+      box-shadow: 0 0 0 1px rgba(34, 197, 94, 0.18), 0 10px 28px rgba(22, 163, 74, 0.18);
+    }
+    .ex-name { font-weight: 600; }
+    .ex-meta { font-size: 0.8rem; color: var(--muted); }
+    .ex-badge {
+      flex-shrink: 0;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--accent-2);
+      background: rgba(34, 197, 94, 0.12);
+      border: 1px solid rgba(34, 197, 94, 0.35);
+      padding: 3px 9px;
+      border-radius: 999px;
+      opacity: 0;
+      transform: scale(0.85);
+      transition: opacity 0.15s, transform 0.15s;
+    }
+    .ex-card.is-done .ex-badge { opacity: 1; transform: none; }
+    .ex-last { font-size: 0.8rem; color: var(--muted); }
+    .ex-last strong { color: var(--accent); font-weight: 600; }
+
+    .log-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 1.15fr 0.85fr;
+      gap: 8px;
+    }
+    .mini { display: grid; gap: 4px; min-width: 0; }
+    .mini span { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .mini input { width: 100%; min-width: 0; }
+
+    /* ---------- Timer ---------- */
+    .timer-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 5px 5px 14px;
+      border-radius: 16px;
+      background: rgba(0, 0, 0, 0.22);
+      box-shadow: var(--inset);
+    }
+    .timer-val {
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      font-size: 1.35rem;
+      color: var(--accent);
+      text-shadow: 0 0 14px rgba(56, 189, 248, 0.45);
+      min-width: 4.2ch;
+    }
+    .timer-box button { min-height: 38px; padding: 7px 14px; }
+    .stepper { display: flex; align-items: center; gap: 6px; }
+    .timer-box .step-btn {
+      width: 34px;
+      min-height: 34px;
+      height: 34px;
+      padding: 0;
+      border-radius: 50%;
+      font-size: 1.15rem;
+      line-height: 1;
+    }
+    .timer-val { text-align: center; transition: color 0.2s, text-shadow 0.2s; }
+    .timer-box.running .timer-val { text-shadow: 0 0 18px rgba(56, 189, 248, 0.75); }
+    /* Rest is over: the time turns green and the box pulses until Start, Reset, − or +. */
+    .timer-box.finished .timer-val { color: var(--accent-2); text-shadow: 0 0 18px rgba(34, 197, 94, 0.7); }
+    .timer-box.finished { animation: timer-done 1.2s ease-in-out infinite; }
+    @keyframes timer-done {
+      50% { box-shadow: var(--inset), 0 0 0 2px rgba(34, 197, 94, 0.65), 0 0 26px rgba(34, 197, 94, 0.45); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .timer-box.finished { animation: none; box-shadow: var(--inset), 0 0 0 2px rgba(34, 197, 94, 0.65); }
+    }
+
+    .hidden { display: none !important; }
+    .note-hint { font-size: 0.8rem; color: var(--muted); }
+
+    @media (max-width: 420px) {
+      .timer-label { display: none; }
+    }
+
+    @media (max-width: 600px) {
+      header { gap: 8px; }
+      .brand, .toolbar, .timer-box, .tabs { width: 100%; }
+      .stepper { margin-right: auto; }
+    }
+
+    /* Users who ask for less transparency get solid panels. */
+    @media (prefers-reduced-transparency: reduce) {
+      header, .panel { backdrop-filter: none; -webkit-backdrop-filter: none; background: #161b22; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <a href="../../" class="pill" title="Torna al menu">← Menu</a>
+      <h1>Gym &amp; SNC Tracker</h1>
+    </div>
+    <div class="toolbar">
+      <div class="timer-box">
+        <span class="note-hint timer-label">Recupero</span>
+        <div class="stepper">
+          <button id="timerMinus" type="button" class="step-btn" aria-label="Togli 30 secondi">−</button>
+          <span id="timerDisplay" class="timer-val">02:00</span>
+          <button id="timerPlus" type="button" class="step-btn" aria-label="Aggiungi 30 secondi">+</button>
+        </div>
+        <button id="timerToggle" type="button">Start</button>
+        <button id="timerReset" type="button">Reset</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="tabs">
+      <button id="tabSession" class="primary" type="button">Calendario &amp; Seduta</button>
+      <button id="tabEdit" type="button">Modifica Scheda</button>
+    </div>
+
+    <section id="viewSession" class="stack">
+      <div class="panel">
+        <div class="week-nav">
+          <button id="weekPrev" type="button" class="icon-btn" aria-label="Settimana precedente">‹</button>
+          <button id="weekLabel" type="button" class="week-label" title="Torna a oggi">
+            <strong id="weekTitle"></strong>
+            <span id="weekRange" class="note-hint"></span>
+          </button>
+          <button id="weekNext" type="button" class="icon-btn" aria-label="Settimana successiva">›</button>
+        </div>
+        <div id="weekGrid" class="week-grid"></div>
+      </div>
+
+      <div class="panel">
+        <div>
+          <h2 id="sessionTitle"></h2>
+          <div id="sessionSubtitle" class="note-hint"></div>
+        </div>
+        <div class="progress-row">
+          <div class="progress"><span id="progressBar"></span></div>
+          <span id="progressText" class="note-hint"></span>
+        </div>
+        <div class="field">
+          <span class="field-label">Energia / SNC prima della seduta</span>
+          <div id="sncPre" class="scale" role="group" aria-label="Energia prima della seduta, da 1 a 5"></div>
+          <div id="sncPreDesc" class="scale-desc"></div>
+        </div>
+      </div>
+
+      <div id="exerciseList" class="exercise-list session-list"></div>
+
+      <div class="panel">
+        <strong>Fine seduta</strong>
+        <div class="field">
+          <span class="field-label">Energia / SNC dopo la seduta</span>
+          <div id="sncPost" class="scale" role="group" aria-label="Energia dopo la seduta, da 1 a 5"></div>
+          <div id="sncPostDesc" class="scale-desc"></div>
+        </div>
+        <div class="field">
+          <label for="sessionNotes">Note generali (sonno, tiroide, verticali)</label>
+          <textarea id="sessionNotes" rows="2" placeholder="Es. polsi ok, zero tremore..."></textarea>
+        </div>
+        <button id="btnComplete" type="button" class="complete-btn"></button>
+      </div>
+    </section>
+
+    <section id="viewEdit" class="panel hidden">
+      <div class="panel-head">
+        <div>
+          <h2>Modifica Scheda &amp; Assegnazione Giorni</h2>
+          <div class="note-hint">Le modifiche restano salvate nel browser senza toccare il codice</div>
+        </div>
+        <button id="btnResetDefaults" class="danger" type="button">Ripristina scheda base</button>
+      </div>
+
+      <div class="snc-row">
+        <div class="field">
+          <label for="editDaySelect">Giorno della settimana</label>
+          <select id="editDaySelect"></select>
+        </div>
+        <div class="field">
+          <label for="editTemplateSelect">Template assegnato</label>
+          <select id="editTemplateSelect"></select>
+        </div>
+      </div>
+
+      <hr class="divider" />
+
+      <div class="panel-head">
+        <strong id="editTemplateLabel">Esercizi del template</strong>
+      </div>
+
+      <div id="editExerciseRows" class="exercise-list"></div>
+
+      <div class="snc-row">
+        <div class="field">
+          <label for="newExName">Nuovo esercizio</label>
+          <input id="newExName" type="text" placeholder="Es. Face pull" />
+        </div>
+        <div class="field">
+          <label for="newExTarget">Target serie/rep/RIR</label>
+          <input id="newExTarget" type="text" placeholder="Es. 3x12-15 (RIR 2)" />
+        </div>
+        <div class="field" style="align-self:end;">
+          <button id="btnAddEx" class="primary" type="button">+ Aggiungi esercizio</button>
+        </div>
+      </div>
+
+      <hr class="divider" />
+
+      <div class="panel-head">
+        <div>
+          <strong>Backup</strong>
+          <div class="note-hint">Il browser può cancellare i dati locali: esporta un JSON ogni tanto.</div>
+        </div>
+        <div class="row">
+          <button id="btnExport" type="button">Esporta JSON</button>
+          <button id="btnImport" type="button">Importa JSON</button>
+          <input id="fileInput" type="file" accept="application/json" class="hidden" />
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "gym_snc_tracker_v1";
+    const DAYS = [
+      { id: 0, label: "Lun" },
+      { id: 1, label: "Mar" },
+      { id: 2, label: "Mer" },
+      { id: 3, label: "Gio" },
+      { id: 4, label: "Ven" },
+      { id: 5, label: "Sab" },
+      { id: 6, label: "Dom" }
+    ];
+
+    const DEFAULT_TEMPLATES = {
+      D1: {
+        name: "Day 1 — Upper A (Tirata & Verticali)",
+        exercises: [
+          { id: "d1_1", name: "Pratica verticale (Skill)", target: "10-12 min controllati" },
+          { id: "d1_2", name: "Trazioni (sbarra/anelli)", target: "4x5-8 (RIR 2)" },
+          { id: "d1_3", name: "Rematore bilanciere/manubrio", target: "3x8-10 (RIR 2)" },
+          { id: "d1_4", name: "Panca/manubri (focus tecnico)", target: "3x6-8 (60-70%)" },
+          { id: "d1_5", name: "Alzate laterali + Curl bicipiti", target: "2-3x10-15 leggeri" }
+        ]
+      },
+      D2: {
+        name: "Day 2 — Lower A (Gambe & Core)",
+        exercises: [
+          { id: "d2_1", name: "Squat (focus tecnico)", target: "4x5-6 (60-70%)" },
+          { id: "d2_2", name: "RDL o Hip Thrust", target: "3x8-10 (RIR 2)" },
+          { id: "d2_3", name: "Affondi bulgari o Pressa", target: "2-3x8-12 (RIR 2)" },
+          { id: "d2_4", name: "Core (Dead bug / Hollow / Plank)", target: "3 serie brevi" }
+        ]
+      },
+      D3: {
+        name: "Day 3 — Skill, Mobilità & Decompressione",
+        exercises: [
+          { id: "d3_1", name: "Pratica verticale (mini-blocchi)", target: "12-15 min, pause lunghe" },
+          { id: "d3_2", name: "Mobilità polsi, spalle, torace, anche", target: "10-15 min" },
+          { id: "d3_3", name: "Defaticamento + respirazione lenta", target: "10 min" }
+        ]
+      },
+      D4: {
+        name: "Day 4 — Upper B (Spinta & Controllo)",
+        exercises: [
+          { id: "d4_1", name: "Pratica verticale (richiamo)", target: "8-10 min leggero" },
+          { id: "d4_2", name: "Dip / Push-up controllati", target: "3-4x6-10 (RIR 2)" },
+          { id: "d4_3", name: "Military Press / Lento avanti", target: "3x6-8 (RIR 2)" },
+          { id: "d4_4", name: "Lat machine / Trazioni neutre", target: "3x8-10 (RIR 2)" },
+          { id: "d4_5", name: "Face pull + Pushdown tricipiti", target: "2-3x12-15" }
+        ]
+      },
+      D5: {
+        name: "Day 5 — Lower B (Catena Posteriore)",
+        exercises: [
+          { id: "d5_1", name: "Stacco / Trap bar (focus tecnico)", target: "3-4x4-6 (60-70%)" },
+          { id: "d5_2", name: "Leg press / Pendulum Squat", target: "3x8-12 (RIR 2)" },
+          { id: "d5_3", name: "Leg curl", target: "3x10-12 (RIR 2)" },
+          { id: "d5_4", name: "Polpacci + Core leggero", target: "2-3 serie controllate" }
+        ]
+      },
+      REST: {
+        name: "Riposo / Recupero totale",
+        exercises: [
+          { id: "r_1", name: "Passeggiata / recupero attivo", target: "Opzionale" }
+        ]
+      }
+    };
+
+    function getISOWeekValue(date = new Date()) {
+      const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+      const dayNum = d.getUTCDay() || 7;
+      d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+      const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+      const weekNo = Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+      return `${d.getUTCFullYear()}-W${String(weekNo).padStart(2, "0")}`;
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (_) {}
+      return {
+        weekSchedule: { 0: "D1", 1: "D2", 2: "D3", 3: "D4", 4: "D5", 5: "REST", 6: "REST" },
+        templates: structuredClone(DEFAULT_TEMPLATES),
+        logs: {} // key: `${week}__${dayId}`
+      };
+    }
+
+    let state = loadState();
+    let currentWeek = getISOWeekValue();
+    let selectedDay = (new Date().getDay() + 6) % 7;
+    let activeEditTemplate = "D1";
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function logKey(week = currentWeek, day = selectedDay) {
+      return `${week}__${day}`;
+    }
+
+    function getLog(week = currentWeek, day = selectedDay) {
+      const k = logKey(week, day);
+      if (!state.logs[k]) {
+        state.logs[k] = { completed: false, sncPre: "", sncPost: "", notes: "", exercises: {} };
+      }
+      return state.logs[k];
+    }
+
+    const SNC_PRE = ["Scarico / drenato", "Bassa", "Neutro", "Buono", "Pieno / reattivo"];
+    const SNC_POST = ["Drenato", "Affaticato", "Gestibile", "Soddisfatto", "Carico"];
+    const emptyEntry = () => ({ done: false, load: "", reps: "", rir: "", note: "" });
+
+    // Escape text before it goes into innerHTML (quotes in names must not break the fields).
+    function esc(v) {
+      return String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    // An exercise is done when it has a load or sets x reps.
+    // Some exercises have no load (skill, mobility), so sets x reps / minutes is enough.
+    function isDone(entry) {
+      return !!(entry && (String(entry.load || "").trim() || String(entry.reps || "").trim()));
+    }
+
+    // Monday (UTC) of an ISO week such as "2026-W51".
+    function weekMonday(week) {
+      const [y, n] = week.split("-W").map(Number);
+      const jan4 = new Date(Date.UTC(y, 0, 4));
+      const monday = new Date(jan4);
+      monday.setUTCDate(jan4.getUTCDate() - ((jan4.getUTCDay() || 7) - 1) + (n - 1) * 7);
+      return monday;
+    }
+    function dayDate(week, dayId) {
+      const d = weekMonday(week);
+      d.setUTCDate(d.getUTCDate() + dayId);
+      return d;
+    }
+    function shiftWeek(week, delta) {
+      const d = dayDate(week, delta * 7);
+      return getISOWeekValue(new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+    }
+    const fmtShort = new Intl.DateTimeFormat("it-IT", { day: "numeric", month: "short", timeZone: "UTC" });
+    const fmtLong = new Intl.DateTimeFormat("it-IT", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+    const todayIndex = () => (new Date().getDay() + 6) % 7;
+
+    function renderWeekNav() {
+      const thisWeek = getISOWeekValue();
+      const title =
+        currentWeek === thisWeek ? "Questa settimana" :
+        currentWeek === shiftWeek(thisWeek, -1) ? "Settimana scorsa" :
+        currentWeek === shiftWeek(thisWeek, 1) ? "Prossima settimana" :
+        `Settimana ${Number(currentWeek.split("-W")[1])}`;
+      document.getElementById("weekTitle").textContent = title;
+      document.getElementById("weekRange").textContent =
+        `${fmtShort.format(dayDate(currentWeek, 0))} – ${fmtShort.format(dayDate(currentWeek, 6))}`;
+    }
+
+    function renderWeek() {
+      const grid = document.getElementById("weekGrid");
+      grid.innerHTML = "";
+      const isThisWeek = currentWeek === getISOWeekValue();
+      DAYS.forEach(d => {
+        const tplId = state.weekSchedule[d.id] || "REST";
+        const tpl = state.templates[tplId] || DEFAULT_TEMPLATES.REST;
+        const log = state.logs[logKey(currentWeek, d.id)];
+        const [short, ...rest] = tpl.name.split("—");
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "day-card";
+        btn.classList.toggle("selected", d.id === selectedDay);
+        btn.classList.toggle("today", isThisWeek && d.id === todayIndex());
+        btn.classList.toggle("done", !!log?.completed);
+        btn.classList.toggle("rest", tplId === "REST");
+        btn.setAttribute("aria-label", `${d.label} ${dayDate(currentWeek, d.id).getUTCDate()}: ${tpl.name}${log?.completed ? ", completata" : ""}`);
+        btn.innerHTML = `
+          <span class="dow">${d.label}</span>
+          <span class="date">${dayDate(currentWeek, d.id).getUTCDate()}</span>
+          <span class="tag">${tplId === "REST" ? "Riposo" : esc(short.trim())}</span>
+          <span class="plan">${esc((rest.join("—") || short).trim())}</span>
+        `;
+        btn.onclick = () => { selectedDay = d.id; renderAll(); };
+        grid.appendChild(btn);
+      });
+    }
+
+    // A 1–5 scale as five buttons: one tap to choose, tap again to clear.
+    function renderScale(id, labels, value, onPick) {
+      const box = document.getElementById(id);
+      box.innerHTML = "";
+      labels.forEach((label, i) => {
+        const v = String(i + 1);
+        const b = document.createElement("button");
+        b.type = "button";
+        b.textContent = v;
+        b.title = label;
+        b.setAttribute("aria-pressed", String(v === value));
+        b.onclick = () => {
+          const next = v === value ? "" : v;
+          onPick(next);
+          renderScale(id, labels, next, onPick);
+        };
+        box.appendChild(b);
+      });
+      document.getElementById(id + "Desc").textContent = value ? `${value} — ${labels[value - 1]}` : "Non indicato";
+    }
+
+    function renderComplete(log) {
+      const b = document.getElementById("btnComplete");
+      b.classList.toggle("is-done", !!log.completed);
+      b.textContent = log.completed ? "✓ Seduta completata" : "Segna la seduta come completata";
+      b.onclick = () => { log.completed = !log.completed; saveState(); renderComplete(log); renderWeek(); };
+    }
+
+    function updateProgress(tpl, log) {
+      const total = tpl.exercises.length;
+      const done = tpl.exercises.filter(ex => isDone(log.exercises[ex.id])).length;
+      document.getElementById("progressBar").style.width = total ? `${(done / total) * 100}%` : "0%";
+      document.getElementById("progressText").textContent = `${done}/${total} fatti`;
+    }
+
+    // The most recent earlier week where this exercise was done.
+    function lastEntry(exId) {
+      let best = null;
+      let bestWeek = "";
+      for (const [key, log] of Object.entries(state.logs)) {
+        const week = key.split("__")[0];
+        const e = log.exercises?.[exId];
+        if (week < currentWeek && week > bestWeek && isDone(e)) { best = e; bestWeek = week; }
+      }
+      return best;
+    }
+
+    function renderSession() {
+      const tplId = state.weekSchedule[selectedDay] || "REST";
+      const tpl = state.templates[tplId] || DEFAULT_TEMPLATES.REST;
+      const log = getLog();
+
+      document.getElementById("sessionTitle").textContent = tpl.name;
+      const when = fmtLong.format(dayDate(currentWeek, selectedDay));
+      document.getElementById("sessionSubtitle").textContent = when.charAt(0).toUpperCase() + when.slice(1);
+
+      renderScale("sncPre", SNC_PRE, log.sncPre || "", v => { log.sncPre = v; saveState(); });
+      renderScale("sncPost", SNC_POST, log.sncPost || "", v => { log.sncPost = v; saveState(); });
+
+      const notes = document.getElementById("sessionNotes");
+      notes.value = log.notes || "";
+      notes.oninput = () => { log.notes = notes.value; saveState(); };
+
+      renderComplete(log);
+
+      const list = document.getElementById("exerciseList");
+      list.innerHTML = "";
+
+      tpl.exercises.forEach(ex => {
+        const entry = { ...emptyEntry(), ...(log.exercises[ex.id] || {}) };
+        const last = lastEntry(ex.id);
+        const lastText = last ? [last.load, last.reps, last.rir && `RIR/RPE ${last.rir}`].filter(Boolean).join(" · ") : "";
+        const card = document.createElement("div");
+        card.className = "ex-card";
+        card.classList.toggle("is-done", isDone(entry));
+        card.innerHTML = `
+          <div class="ex-top">
+            <div>
+              <div class="ex-name">${esc(ex.name)}</div>
+              <div class="ex-meta">Target: ${esc(ex.target)}</div>
+            </div>
+            <span class="ex-badge">✓ Fatto</span>
+          </div>
+          ${last ? `<div class="ex-last">Ultima volta: <strong>${esc(lastText)}</strong></div>` : ""}
+          <div class="log-grid">
+            <label class="mini"><span>Carico</span>
+              <input type="text" data-field="load" placeholder="kg / corpo" value="${esc(entry.load)}" autocomplete="off" enterkeyhint="next" /></label>
+            <label class="mini"><span>Serie × rep</span>
+              <input type="text" data-field="reps" placeholder="4x6 / min" value="${esc(entry.reps)}" autocomplete="off" enterkeyhint="next" /></label>
+            <label class="mini"><span>RIR / RPE</span>
+              <input type="text" data-field="rir" placeholder="2" value="${esc(entry.rir)}" autocomplete="off" enterkeyhint="next" /></label>
+          </div>
+          <input type="text" data-field="note" placeholder="Nota tecnica (opzionale)" value="${esc(entry.note)}" autocomplete="off" enterkeyhint="done" />
+        `;
+        card.querySelectorAll("[data-field]").forEach(inp => {
+          inp.addEventListener("input", () => {
+            const current = { ...emptyEntry(), ...(log.exercises[ex.id] || {}) };
+            current[inp.dataset.field] = inp.value;
+            current.done = isDone(current);
+            log.exercises[ex.id] = current;
+            saveState();
+            card.classList.toggle("is-done", current.done);
+            updateProgress(tpl, log);
+          });
+        });
+        list.appendChild(card);
+      });
+
+      updateProgress(tpl, log);
+    }
+
+    function renderEditTab() {
+      const daySel = document.getElementById("editDaySelect");
+      const tplSel = document.getElementById("editTemplateSelect");
+
+      daySel.innerHTML = DAYS.map(d => `<option value="${d.id}">${d.label}</option>`).join("");
+      daySel.value = String(selectedDay);
+
+      const tplEntries = Object.entries(state.templates);
+      tplSel.innerHTML = tplEntries.map(([id, t]) => `<option value="${esc(id)}">${esc(t.name)}</option>`).join("");
+      tplSel.value = state.weekSchedule[selectedDay] || "REST";
+      activeEditTemplate = tplSel.value;
+
+      daySel.onchange = () => {
+        selectedDay = Number(daySel.value);
+        tplSel.value = state.weekSchedule[selectedDay] || "REST";
+        activeEditTemplate = tplSel.value;
+        renderEditExercises();
+        renderWeek();
+      };
+
+      tplSel.onchange = () => {
+        state.weekSchedule[selectedDay] = tplSel.value;
+        activeEditTemplate = tplSel.value;
+        saveState();
+        renderEditExercises();
+        renderWeek();
+      };
+
+      renderEditExercises();
+    }
+
+    function renderEditExercises() {
+      const tpl = state.templates[activeEditTemplate];
+      document.getElementById("editTemplateLabel").textContent = `Esercizi — ${tpl.name}`;
+      const rows = document.getElementById("editExerciseRows");
+      rows.innerHTML = "";
+
+      tpl.exercises.forEach((ex, idx) => {
+        const div = document.createElement("div");
+        div.className = "ex-top ex-card";
+        div.innerHTML = `
+          <div style="display:flex; flex-wrap:wrap; gap:8px; flex:1;">
+            <input type="text" value="${esc(ex.name)}" style="flex:2; min-width:180px;" />
+            <input type="text" value="${esc(ex.target)}" style="flex:1; min-width:140px;" />
+          </div>
+          <button type="button" class="danger">Rimuovi</button>
+        `;
+        const [nameInp, targetInp] = div.querySelectorAll("input");
+        nameInp.oninput = () => { ex.name = nameInp.value; saveState(); };
+        targetInp.oninput = () => { ex.target = targetInp.value; saveState(); };
+        div.querySelector("button").onclick = () => {
+          tpl.exercises.splice(idx, 1);
+          saveState();
+          renderEditExercises();
+        };
+        rows.appendChild(div);
+      });
+    }
+
+    function renderAll() {
+      renderWeekNav();
+      renderWeek();
+      renderSession();
+    }
+
+    // Tabs
+    document.getElementById("tabSession").onclick = () => {
+      document.getElementById("viewSession").classList.remove("hidden");
+      document.getElementById("viewEdit").classList.add("hidden");
+      document.getElementById("tabSession").classList.add("primary");
+      document.getElementById("tabEdit").classList.remove("primary");
+      renderAll();
+    };
+    document.getElementById("tabEdit").onclick = () => {
+      document.getElementById("viewEdit").classList.remove("hidden");
+      document.getElementById("viewSession").classList.add("hidden");
+      document.getElementById("tabEdit").classList.add("primary");
+      document.getElementById("tabSession").classList.remove("primary");
+      renderEditTab();
+    };
+
+    // Add exercise
+    document.getElementById("btnAddEx").onclick = () => {
+      const name = document.getElementById("newExName").value.trim();
+      const target = document.getElementById("newExTarget").value.trim() || "3x8-10 (RIR 2)";
+      if (!name) return;
+      state.templates[activeEditTemplate].exercises.push({
+        id: `${activeEditTemplate}_${Date.now()}`,
+        name,
+        target
+      });
+      document.getElementById("newExName").value = "";
+      document.getElementById("newExTarget").value = "";
+      saveState();
+      renderEditExercises();
+    };
+
+    // Reset defaults
+    document.getElementById("btnResetDefaults").onclick = () => {
+      if (!confirm("Ripristinare i template base? I log storici restano salvati.")) return;
+      state.templates = structuredClone(DEFAULT_TEMPLATES);
+      state.weekSchedule = { 0: "D1", 1: "D2", 2: "D3", 3: "D4", 4: "D5", 5: "REST", 6: "REST" };
+      saveState();
+      renderEditTab();
+      renderWeek();
+    };
+
+    // Week navigation
+    document.getElementById("weekPrev").onclick = () => { currentWeek = shiftWeek(currentWeek, -1); renderAll(); };
+    document.getElementById("weekNext").onclick = () => { currentWeek = shiftWeek(currentWeek, 1); renderAll(); };
+    document.getElementById("weekLabel").onclick = () => { currentWeek = getISOWeekValue(); selectedDay = todayIndex(); renderAll(); };
+
+    // Export / Import JSON
+    document.getElementById("btnExport").onclick = () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `gym-snc-backup-${currentWeek}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    };
+
+    document.getElementById("btnImport").onclick = () => document.getElementById("fileInput").click();
+    document.getElementById("fileInput").onchange = async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const parsed = JSON.parse(await file.text());
+        if (!parsed.templates || !parsed.logs) throw new Error("Formato non valido");
+        state = parsed;
+        saveState();
+        renderAll();
+        alert("Backup importato correttamente.");
+      } catch (err) {
+        alert("Errore nell'importazione: " + err.message);
+      }
+      e.target.value = "";
+    };
+
+    // Timer. The rest time is set with − / + in steps of 30 s and is remembered.
+    // It counts from an end time, not by ticks: a phone can pause JavaScript in the
+    // background, and the timer is still right when the app comes back.
+    const TIMER_KEY = "gym-tracker:rest-seconds";
+    const TIMER_END_KEY = "gym-tracker:timer-end";
+    const TIMER_STEP = 30;
+    const TIMER_MIN = 30;
+    const TIMER_MAX = 600;
+    let duration = Number(localStorage.getItem(TIMER_KEY)) || 120;
+    let remaining = duration;
+    let endAt = 0; // ms timestamp while running, 0 when stopped
+    let tickId = null;
+    let wakeLock = null;
+    let audioCtx = null;
+    const display = document.getElementById("timerDisplay");
+    const toggleBtn = document.getElementById("timerToggle");
+    const timerBox = document.querySelector(".timer-box");
+
+    const secondsLeft = () => Math.max(0, Math.ceil((endAt - Date.now()) / 1000));
+
+    function updateTimerDisplay() {
+      const m = String(Math.floor(remaining / 60)).padStart(2, "0");
+      const s = String(remaining % 60).padStart(2, "0");
+      display.textContent = `${m}:${s}`;
+    }
+
+    // Keep the screen on while the timer runs (no effect where the browser has no Wake Lock).
+    async function requestWakeLock() {
+      try {
+        if ("wakeLock" in navigator && !wakeLock) {
+          wakeLock = await navigator.wakeLock.request("screen");
+          wakeLock.addEventListener("release", () => { wakeLock = null; });
+        }
+      } catch (_) {}
+    }
+    function releaseWakeLock() {
+      wakeLock?.release().catch(() => {});
+      wakeLock = null;
+    }
+
+    // Browsers allow sound only after a tap: the audio is unlocked when you press Start.
+    function unlockAudio() {
+      try {
+        audioCtx ||= new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+      } catch (_) {}
+    }
+    function beep() {
+      if (!audioCtx) return;
+      const t0 = audioCtx.currentTime;
+      [0, 0.35, 0.7].forEach(off => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = 880;
+        gain.gain.setValueAtTime(0.0001, t0 + off);
+        gain.gain.exponentialRampToValueAtTime(0.4, t0 + off + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t0 + off + 0.25);
+        osc.connect(gain).connect(audioCtx.destination);
+        osc.start(t0 + off);
+        osc.stop(t0 + off + 0.3);
+      });
+    }
+
+    function setRunning(on) {
+      clearInterval(tickId);
+      tickId = on ? setInterval(tick, 250) : null;
+      toggleBtn.textContent = on ? "Pausa" : "Start";
+      timerBox.classList.toggle("running", on);
+      if (on) timerBox.classList.remove("finished");
+    }
+
+    function tick() {
+      remaining = secondsLeft();
+      updateTimerDisplay();
+      if (remaining === 0) finishTimer();
+    }
+
+    function startTimer() {
+      if (remaining <= 0) remaining = duration;
+      endAt = Date.now() + remaining * 1000;
+      localStorage.setItem(TIMER_END_KEY, String(endAt));
+      unlockAudio();
+      requestWakeLock();
+      setRunning(true);
+      updateTimerDisplay();
+    }
+
+    function pauseTimer() {
+      if (endAt) remaining = secondsLeft();
+      endAt = 0;
+      localStorage.removeItem(TIMER_END_KEY);
+      releaseWakeLock();
+      setRunning(false);
+      updateTimerDisplay();
+    }
+
+    function finishTimer() {
+      pauseTimer();
+      remaining = 0;
+      updateTimerDisplay();
+      timerBox.classList.add("finished");
+      if (navigator.vibrate) navigator.vibrate([300, 150, 300, 150, 600]);
+      beep();
+    }
+
+    toggleBtn.onclick = () => (endAt ? pauseTimer() : startTimer());
+
+    document.getElementById("timerReset").onclick = () => {
+      pauseTimer();
+      remaining = duration;
+      timerBox.classList.remove("finished");
+      updateTimerDisplay();
+    };
+
+    // − / + change the rest time. A running or paused timer also gets the 30 s added or taken away.
+    function adjustTimer(delta) {
+      const atStart = !endAt && remaining === duration;
+      duration = Math.min(TIMER_MAX, Math.max(TIMER_MIN, duration + delta));
+      localStorage.setItem(TIMER_KEY, String(duration));
+      timerBox.classList.remove("finished");
+      if (endAt) {
+        remaining = Math.min(TIMER_MAX, Math.max(0, secondsLeft() + delta));
+        endAt = Date.now() + remaining * 1000;
+        localStorage.setItem(TIMER_END_KEY, String(endAt));
+        tick();
+        return;
+      }
+      remaining = atStart ? duration : Math.min(TIMER_MAX, Math.max(0, remaining + delta));
+      updateTimerDisplay();
+    }
+    document.getElementById("timerMinus").onclick = () => adjustTimer(-TIMER_STEP);
+    document.getElementById("timerPlus").onclick = () => adjustTimer(TIMER_STEP);
+
+    // Back from the background: correct the time at once (and ring if it ended), keep the screen on.
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && endAt) {
+        requestWakeLock();
+        tick();
+      }
+    });
+
+    // A timer that was running when the app closed goes on after a reload.
+    const savedEnd = Number(localStorage.getItem(TIMER_END_KEY));
+    if (savedEnd > Date.now()) {
+      endAt = savedEnd;
+      remaining = secondsLeft();
+      setRunning(true);
+      requestWakeLock();
+    } else {
+      localStorage.removeItem(TIMER_END_KEY);
+    }
+    updateTimerDisplay();
+
+    renderAll();
+
+    // PWA: offline cache. The service worker scope is this folder only.
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch((err) => console.warn("SW non registrato:", err));
+    }
+  </script>
+</body>
+</html>
