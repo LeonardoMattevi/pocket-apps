@@ -385,7 +385,7 @@
       -webkit-backdrop-filter: var(--blur);
     }
     .session-list .ex-card .ex-top { align-items: flex-start; flex-wrap: nowrap; }
-    /* Done = a load or sets x reps is filled in. */
+    /* Done = every set is confirmed. */
     .session-list .ex-card.is-done {
       background: rgba(34, 197, 94, 0.08);
       border-color: rgba(34, 197, 94, 0.6);
@@ -402,22 +402,70 @@
       border: 1px solid rgba(34, 197, 94, 0.35);
       padding: 3px 9px;
       border-radius: 999px;
-      opacity: 0;
-      transform: scale(0.85);
-      transition: opacity 0.15s, transform 0.15s;
     }
-    .ex-card.is-done .ex-badge { opacity: 1; transform: none; }
     .ex-last { font-size: 0.8rem; color: var(--muted); }
     .ex-last strong { color: var(--accent); font-weight: 600; }
 
-    .log-grid {
+    /* One row for each set: number, fields, confirm button. */
+    .sets { display: grid; gap: 7px; }
+    .set-row {
       display: grid;
-      grid-template-columns: 1.15fr 1.15fr 0.85fr;
-      gap: 8px;
+      grid-template-columns: 34px repeat(3, minmax(0, 1fr)) 46px;
+      gap: 7px;
+      align-items: center;
     }
-    .mini { display: grid; gap: 4px; min-width: 0; }
-    .mini span { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
-    .mini input { width: 100%; min-width: 0; }
+    .set-row.time { grid-template-columns: minmax(0, 1fr) 46px; }
+    .set-head { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; text-align: center; }
+    .set-row input {
+      width: 100%;
+      min-width: 0;
+      padding: 9px 4px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+    }
+    .set-row input::placeholder { font-weight: 400; }
+    .set-row .set-num {
+      width: 34px;
+      height: 34px;
+      min-height: 34px;
+      padding: 0;
+      border-radius: 50%;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .set-row .set-ok { padding: 0; min-height: 44px; font-size: 1.15rem; color: var(--muted); }
+    .set-row.done input { border-color: rgba(34, 197, 94, 0.45); background: rgba(34, 197, 94, 0.1); }
+    .set-row.done .set-ok {
+      color: #fff;
+      border-color: transparent;
+      background: linear-gradient(135deg, #4ade80, #16a34a);
+    }
+    .ex-actions { display: flex; gap: 8px; justify-content: space-between; }
+    .ex-actions button { min-height: 38px; padding: 6px 14px; font-size: 0.88rem; }
+    .ex-actions .note-btn { margin-left: auto; }
+
+    /* ---------- Progress ---------- */
+    .metrics { width: 100%; }
+    .metrics button { padding: 6px 4px; font-size: 0.86rem; }
+    .hero { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+    .hero-val { font-size: 2rem; font-weight: 700; line-height: 1.1; }
+    .chart { min-width: 0; }
+    .chart svg { display: block; width: 100%; touch-action: pan-y; cursor: pointer; border-radius: 8px; }
+    .chart svg:focus { outline: none; }
+    .chart svg:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .chart text { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+    .chart .grid { stroke: rgba(255, 255, 255, 0.08); }
+    .chart .cross { stroke: rgba(255, 255, 255, 0.35); }
+    .chart .line { fill: none; stroke: #0ea5e9; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+    .chart .dot { fill: #0ea5e9; stroke: #161b23; stroke-width: 2; }
+    .readout { min-height: 3em; font-size: 0.88rem; }
+    .readout span { color: var(--muted); }
+    .history { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    .history th { text-align: left; font-weight: 400; font-size: 0.75rem; color: var(--muted); }
+    .history th, .history td { padding: 8px 8px 8px 0; vertical-align: top; border-bottom: 1px solid rgba(255, 255, 255, 0.07); }
+    .history td:first-child { white-space: nowrap; color: var(--muted); }
+    .history th:last-child, .history td:last-child { padding-right: 0; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 
     /* ---------- Timer ---------- */
     .timer-box {
@@ -501,8 +549,9 @@
 
   <main>
     <div class="tabs">
-      <button id="tabSession" class="primary" type="button">Calendario &amp; Seduta</button>
-      <button id="tabEdit" type="button">Modifica Scheda</button>
+      <button id="tabSession" class="primary" type="button">Seduta</button>
+      <button id="tabProgress" type="button">Progressi</button>
+      <button id="tabEdit" type="button">Scheda</button>
     </div>
 
     <section id="viewSession" class="stack">
@@ -551,6 +600,32 @@
       </div>
     </section>
 
+    <section id="viewProgress" class="panel hidden">
+      <h2>Progressi</h2>
+      <div id="progressEmpty" class="note-hint">Ancora nessun dato. Conferma almeno una serie in una seduta e qui vedrai l'andamento dell'esercizio.</div>
+      <div id="progressBody" class="stack">
+        <div class="field">
+          <label for="progressExercise">Esercizio</label>
+          <select id="progressExercise"></select>
+        </div>
+        <div id="progressMetrics" class="tabs metrics" role="group" aria-label="Misura"></div>
+        <div>
+          <div class="hero">
+            <span id="progressValue" class="hero-val"></span>
+            <span id="progressDelta"></span>
+          </div>
+          <div id="progressHint" class="note-hint"></div>
+        </div>
+        <div id="progressChart" class="chart"></div>
+        <div id="progressReadout" class="readout" aria-live="polite"></div>
+        <table class="history">
+          <thead><tr><th>Seduta</th><th>Serie</th><th id="progressColumn"></th></tr></thead>
+          <tbody id="progressRows"></tbody>
+        </table>
+        <button id="progressMore" type="button">Mostra tutte le sedute</button>
+      </div>
+    </section>
+
     <section id="viewEdit" class="panel hidden">
       <div class="panel-head">
         <div>
@@ -588,6 +663,13 @@
           <label for="newExTarget">Target serie/rep/RIR</label>
           <input id="newExTarget" type="text" placeholder="Es. 3x12-15 (RIR 2)" />
         </div>
+        <div class="field">
+          <label for="newExType">Tipo</label>
+          <select id="newExType">
+            <option value="sets">Serie (kg, rep, RIR)</option>
+            <option value="time">Tempo (minuti)</option>
+          </select>
+        </div>
         <div class="field" style="align-self:end;">
           <button id="btnAddEx" class="primary" type="button">+ Aggiungi esercizio</button>
         </div>
@@ -610,7 +692,8 @@
   </main>
 
   <script>
-    const STORAGE_KEY = "gym_snc_tracker_v1";
+    const STORAGE_KEY = "gym-tracker:state-v2";
+    const STATE_VERSION = 2; // 2 = one record for each set
     const DAYS = [
       { id: 0, label: "Lun" },
       { id: 1, label: "Mar" },
@@ -621,15 +704,17 @@
       { id: 6, label: "Dom" }
     ];
 
+    // Exercise type: "sets" (kg, reps, RIR; the default) or "time" (minutes).
     const DEFAULT_TEMPLATES = {
       D1: {
         name: "Day 1 — Upper A (Tirata & Verticali)",
         exercises: [
-          { id: "d1_1", name: "Pratica verticale (Skill)", target: "10-12 min controllati" },
+          { id: "d1_1", name: "Pratica verticale (Skill)", target: "10-12 min controllati", type: "time" },
           { id: "d1_2", name: "Trazioni (sbarra/anelli)", target: "4x5-8 (RIR 2)" },
           { id: "d1_3", name: "Rematore bilanciere/manubrio", target: "3x8-10 (RIR 2)" },
           { id: "d1_4", name: "Panca/manubri (focus tecnico)", target: "3x6-8 (60-70%)" },
-          { id: "d1_5", name: "Alzate laterali + Curl bicipiti", target: "2-3x10-15 leggeri" }
+          { id: "d1_5", name: "Alzate laterali", target: "2-3x10-15 leggeri" },
+          { id: "d1_6", name: "Curl bicipiti", target: "2-3x10-15 leggeri" }
         ]
       },
       D2: {
@@ -644,19 +729,20 @@
       D3: {
         name: "Day 3 — Skill, Mobilità & Decompressione",
         exercises: [
-          { id: "d3_1", name: "Pratica verticale (mini-blocchi)", target: "12-15 min, pause lunghe" },
-          { id: "d3_2", name: "Mobilità polsi, spalle, torace, anche", target: "10-15 min" },
-          { id: "d3_3", name: "Defaticamento + respirazione lenta", target: "10 min" }
+          { id: "d3_1", name: "Pratica verticale (mini-blocchi)", target: "12-15 min, pause lunghe", type: "time" },
+          { id: "d3_2", name: "Mobilità polsi, spalle, torace, anche", target: "10-15 min", type: "time" },
+          { id: "d3_3", name: "Defaticamento + respirazione lenta", target: "10 min", type: "time" }
         ]
       },
       D4: {
         name: "Day 4 — Upper B (Spinta & Controllo)",
         exercises: [
-          { id: "d4_1", name: "Pratica verticale (richiamo)", target: "8-10 min leggero" },
+          { id: "d4_1", name: "Pratica verticale (richiamo)", target: "8-10 min leggero", type: "time" },
           { id: "d4_2", name: "Dip / Push-up controllati", target: "3-4x6-10 (RIR 2)" },
           { id: "d4_3", name: "Military Press / Lento avanti", target: "3x6-8 (RIR 2)" },
           { id: "d4_4", name: "Lat machine / Trazioni neutre", target: "3x8-10 (RIR 2)" },
-          { id: "d4_5", name: "Face pull + Pushdown tricipiti", target: "2-3x12-15" }
+          { id: "d4_5", name: "Face pull", target: "2-3x12-15" },
+          { id: "d4_6", name: "Pushdown tricipiti", target: "2-3x12-15" }
         ]
       },
       D5: {
@@ -665,13 +751,14 @@
           { id: "d5_1", name: "Stacco / Trap bar (focus tecnico)", target: "3-4x4-6 (60-70%)" },
           { id: "d5_2", name: "Leg press / Pendulum Squat", target: "3x8-12 (RIR 2)" },
           { id: "d5_3", name: "Leg curl", target: "3x10-12 (RIR 2)" },
-          { id: "d5_4", name: "Polpacci + Core leggero", target: "2-3 serie controllate" }
+          { id: "d5_4", name: "Polpacci", target: "2-3 serie controllate" },
+          { id: "d5_5", name: "Core leggero", target: "2-3 serie controllate" }
         ]
       },
       REST: {
         name: "Riposo / Recupero totale",
         exercises: [
-          { id: "r_1", name: "Passeggiata / recupero attivo", target: "Opzionale" }
+          { id: "r_1", name: "Passeggiata / recupero attivo", target: "Opzionale", type: "time" }
         ]
       }
     };
@@ -685,13 +772,69 @@
       return `${d.getUTCFullYear()}-W${String(weekNo).padStart(2, "0")}`;
     }
 
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) return JSON.parse(raw);
-      } catch (_) {}
+    const DEFAULT_SCHEDULE = { 0: "D1", 1: "D2", 2: "D3", 3: "D4", 4: "D5", 5: "REST", 6: "REST" };
+    const isObject = v => !!v && typeof v === "object" && !Array.isArray(v);
+
+    // A set: { kg, reps, rir, min, done, from }. Values are numbers, or null when empty.
+    // from = index of the set of the last time that gives the grey suggestion, or null.
+    function cleanSet(set) {
+      const num = v => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : null);
       return {
-        weekSchedule: { 0: "D1", 1: "D2", 2: "D3", 3: "D4", 4: "D5", 5: "REST", 6: "REST" },
+        kg: num(set.kg), reps: num(set.reps), rir: num(set.rir), min: num(set.min),
+        done: set.done === true,
+        from: Number.isInteger(set.from) ? set.from : null
+      };
+    }
+
+    // Check data from storage or from a backup. Throws when it is not usable, fills in what is missing.
+    function normalizeState(raw) {
+      if (!isObject(raw) || !isObject(raw.templates) || !isObject(raw.logs)) throw new Error("Formato non valido");
+      if (raw.version !== STATE_VERSION) throw new Error("Backup di una versione diversa dell'app");
+      const validPlan = p => isObject(p) && typeof p.name === "string" && Array.isArray(p.exercises) &&
+        p.exercises.every(ex => isObject(ex) && typeof ex.id === "string" && typeof ex.name === "string");
+
+      for (const [id, tpl] of Object.entries(raw.templates)) {
+        if (!validPlan(tpl)) throw new Error(`Template "${id}" non valido`);
+      }
+      const templates = { ...raw.templates };
+      templates.REST ||= structuredClone(DEFAULT_TEMPLATES.REST);
+
+      const weekSchedule = {};
+      DAYS.forEach(({ id }) => {
+        const tplId = (isObject(raw.weekSchedule) ? raw.weekSchedule : DEFAULT_SCHEDULE)[id];
+        weekSchedule[id] = Object.hasOwn(templates, tplId) ? tplId : "REST";
+      });
+
+      const logs = {};
+      for (const [key, log] of Object.entries(raw.logs)) {
+        if (!/^\d{4}-W\d{2}__[0-6]$/.test(key) || !isObject(log)) throw new Error(`Seduta "${key}" non valida`);
+        const exercises = {};
+        for (const [exId, entry] of Object.entries(isObject(log.exercises) ? log.exercises : {})) {
+          if (!isObject(entry) || !Array.isArray(entry.sets) || !entry.sets.every(isObject)) {
+            throw new Error(`Seduta "${key}" non valida`);
+          }
+          exercises[exId] = { sets: entry.sets.map(cleanSet), note: String(entry.note ?? "") };
+        }
+        logs[key] = { ...log, exercises };
+        if (!validPlan(log.plan)) delete logs[key].plan;
+      }
+      return { version: STATE_VERSION, weekSchedule, templates, logs };
+    }
+
+    function loadState() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        try {
+          return normalizeState(JSON.parse(raw));
+        } catch (err) {
+          // Keep the unreadable data: the next save writes over STORAGE_KEY.
+          console.warn("Dati non leggibili:", err);
+          try { localStorage.setItem(`${STORAGE_KEY}-corrupt`, raw); } catch (_) {}
+        }
+      }
+      return {
+        version: STATE_VERSION,
+        weekSchedule: { ...DEFAULT_SCHEDULE },
         templates: structuredClone(DEFAULT_TEMPLATES),
         logs: {} // key: `${week}__${dayId}`
       };
@@ -710,27 +853,89 @@
       return `${week}__${day}`;
     }
 
+    // A new log is not stored until the user writes something in it.
     function getLog(week = currentWeek, day = selectedDay) {
-      const k = logKey(week, day);
-      if (!state.logs[k]) {
-        state.logs[k] = { completed: false, sncPre: "", sncPost: "", notes: "", exercises: {} };
-      }
-      return state.logs[k];
+      return state.logs[logKey(week, day)] ||
+        { completed: false, sncPre: "", sncPost: "", notes: "", exercises: {} };
+    }
+
+    // The plan to show for a day. Each log keeps a copy of its plan, so later changes
+    // to the templates or to the week do not change the history.
+    function planFor(week = currentWeek, day = selectedDay) {
+      const tplId = state.weekSchedule[day];
+      const live = { tplId, ...state.templates[tplId] };
+      const key = logKey(week, day);
+      const log = state.logs[key];
+      if (!log?.plan) return live;
+      if (key < logKey(getISOWeekValue(), todayIndex())) return log.plan;
+
+      // Today or later: follow the template, but never hide data already written.
+      const started = log.completed || Object.values(log.exercises).some(hasData);
+      if (log.plan.tplId !== tplId) return started ? log.plan : live;
+      const removed = log.plan.exercises.filter(ex =>
+        hasData(log.exercises[ex.id]) && !live.exercises.some(e => e.id === ex.id));
+      return { ...live, exercises: [...live.exercises, ...removed] };
     }
 
     const SNC_PRE = ["Scarico / drenato", "Bassa", "Neutro", "Buono", "Pieno / reattivo"];
     const SNC_POST = ["Drenato", "Affaticato", "Gestibile", "Soddisfatto", "Carico"];
-    const emptyEntry = () => ({ done: false, load: "", reps: "", rir: "", note: "" });
 
     // Escape text before it goes into innerHTML (quotes in names must not break the fields).
     function esc(v) {
       return String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     }
 
-    // An exercise is done when it has a load or sets x reps.
-    // Some exercises have no load (skill, mobility), so sets x reps / minutes is enough.
-    function isDone(entry) {
-      return !!(entry && (String(entry.load || "").trim() || String(entry.reps || "").trim()));
+    const FIELDS = {
+      sets: [
+        { key: "kg", label: "kg", mode: "decimal" },
+        { key: "reps", label: "rep", mode: "numeric" },
+        { key: "rir", label: "RIR", mode: "decimal" }
+      ],
+      time: [{ key: "min", label: "minuti", mode: "decimal" }]
+    };
+    const exType = ex => (ex.type === "time" ? "time" : "sets");
+    const fmtNum = n => (n == null ? "" : String(n).replace(".", ","));
+    const parseNum = text => (/\d/.test(text) ? Number(text.replace(",", ".")) : null);
+
+    // Done = every set is confirmed. Data = something is confirmed or written.
+    const isDone = entry => !!entry && entry.sets.length > 0 && entry.sets.every(s => s.done);
+    const hasData = entry => !!entry && (!!entry.note ||
+      entry.sets.some(s => s.done || [s.kg, s.reps, s.rir, s.min].some(v => v != null)));
+
+    // "4x5-6" and "4 serie" give 4, "3-4x6-10" gives 3.
+    function targetSets(target) {
+      const m = /^\s*(\d+)(?:\s*[-–]\s*\d+)?\s*(?:x|×|serie)/i.exec(target || "");
+      return m ? Math.min(10, Math.max(1, Number(m[1]))) : 3;
+    }
+
+    // Rows for an exercise with no data yet. lastSets = confirmed sets of the last time.
+    function newEntry(ex, lastSets) {
+      const count = exType(ex) === "time" ? 1 : Math.max(targetSets(ex.target), lastSets.length);
+      return {
+        sets: Array.from({ length: count }, (_, i) => cleanSet({ from: i < lastSets.length ? i : null })),
+        note: ""
+      };
+    }
+
+    // The grey value of a field: the same set of the last time, or else the row above.
+    // RIR is not taken from the row above: it changes when the load goes up.
+    function suggestion(sets, i, field, lastSets) {
+      const old = lastSets[sets[i].from];
+      if (old) return old[field];
+      if (i === 0 || field === "rir") return null;
+      return sets[i - 1][field] ?? suggestion(sets, i - 1, field, lastSets);
+    }
+
+    // Confirm a set: empty fields take their grey value.
+    function confirmSet(sets, i, fields, lastSets) {
+      fields.forEach(({ key }) => { sets[i][key] ??= suggestion(sets, i, key, lastSets); });
+      sets[i].done = true;
+    }
+
+    function setText(set, type) {
+      if (type === "time") return set.min == null ? "" : `${fmtNum(set.min)} min`;
+      const kg = set.kg == null ? "" : `${fmtNum(set.kg)} kg`;
+      return [kg, fmtNum(set.reps)].filter(Boolean).join(" × ");
     }
 
     // Monday (UTC) of an ISO week such as "2026-W51".
@@ -771,8 +976,7 @@
       grid.innerHTML = "";
       const isThisWeek = currentWeek === getISOWeekValue();
       DAYS.forEach(d => {
-        const tplId = state.weekSchedule[d.id] || "REST";
-        const tpl = state.templates[tplId] || DEFAULT_TEMPLATES.REST;
+        const tpl = planFor(currentWeek, d.id);
         const log = state.logs[logKey(currentWeek, d.id)];
         const [short, ...rest] = tpl.name.split("—");
         const btn = document.createElement("button");
@@ -781,12 +985,12 @@
         btn.classList.toggle("selected", d.id === selectedDay);
         btn.classList.toggle("today", isThisWeek && d.id === todayIndex());
         btn.classList.toggle("done", !!log?.completed);
-        btn.classList.toggle("rest", tplId === "REST");
+        btn.classList.toggle("rest", tpl.tplId === "REST");
         btn.setAttribute("aria-label", `${d.label} ${dayDate(currentWeek, d.id).getUTCDate()}: ${tpl.name}${log?.completed ? ", completata" : ""}`);
         btn.innerHTML = `
           <span class="dow">${d.label}</span>
           <span class="date">${dayDate(currentWeek, d.id).getUTCDate()}</span>
-          <span class="tag">${tplId === "REST" ? "Riposo" : esc(short.trim())}</span>
+          <span class="tag">${tpl.tplId === "REST" ? "Riposo" : esc(short.trim())}</span>
           <span class="plan">${esc((rest.join("—") || short).trim())}</span>
         `;
         btn.onclick = () => { selectedDay = d.id; renderAll(); };
@@ -815,11 +1019,11 @@
       document.getElementById(id + "Desc").textContent = value ? `${value} — ${labels[value - 1]}` : "Non indicato";
     }
 
-    function renderComplete(log) {
+    function renderComplete(log, save) {
       const b = document.getElementById("btnComplete");
       b.classList.toggle("is-done", !!log.completed);
       b.textContent = log.completed ? "✓ Seduta completata" : "Segna la seduta come completata";
-      b.onclick = () => { log.completed = !log.completed; saveState(); renderComplete(log); renderWeek(); };
+      b.onclick = () => { log.completed = !log.completed; save(); renderComplete(log, save); renderWeek(); };
     }
 
     function updateProgress(tpl, log) {
@@ -829,78 +1033,189 @@
       document.getElementById("progressText").textContent = `${done}/${total} fatti`;
     }
 
-    // The most recent earlier week where this exercise was done.
-    function lastEntry(exId) {
-      let best = null;
-      let bestWeek = "";
+    // The confirmed sets of the most recent day before the selected one.
+    // Keys such as "2026-W51__3" sort by date.
+    function lastSetsOf(exId) {
+      let best = [];
+      let bestKey = "";
+      const before = logKey();
       for (const [key, log] of Object.entries(state.logs)) {
-        const week = key.split("__")[0];
-        const e = log.exercises?.[exId];
-        if (week < currentWeek && week > bestWeek && isDone(e)) { best = e; bestWeek = week; }
+        if (key >= before || key <= bestKey) continue;
+        const sets = (log.exercises[exId]?.sets || []).filter(s => s.done);
+        if (sets.length) { best = sets; bestKey = key; }
       }
       return best;
     }
 
+    function exerciseCard(ex, tpl, log, save) {
+      const type = exType(ex);
+      const fields = FIELDS[type];
+      const lastSets = lastSetsOf(ex.id);
+      const entry = log.exercises[ex.id] || newEntry(ex, lastSets);
+      const sets = entry.sets;
+      const lastText = lastSets.map(s => setText(s, type)).filter(Boolean).join(" · ");
+
+      const card = document.createElement("div");
+      card.className = "ex-card";
+      card.innerHTML = `
+        <div class="ex-top">
+          <div>
+            <div class="ex-name">${esc(ex.name)}</div>
+            <div class="ex-meta">Target: ${esc(ex.target)}</div>
+          </div>
+          <span class="ex-badge"></span>
+        </div>
+        ${lastText ? `<div class="ex-last">Ultima volta: <strong>${esc(lastText)}</strong></div>` : ""}
+        <div class="sets"></div>
+        <div class="ex-actions">
+          ${type === "sets" ? `<button type="button" class="add-set">+ Serie</button>` : ""}
+          <button type="button" class="note-btn">Nota</button>
+        </div>
+        <input type="text" class="ex-note" placeholder="Nota tecnica (opzionale)" aria-label="Nota tecnica" value="${esc(entry.note)}" autocomplete="off" enterkeyhint="done" />
+      `;
+      const box = card.querySelector(".sets");
+      const badge = card.querySelector(".ex-badge");
+      let rows = [];
+
+      const store = () => {
+        log.exercises[ex.id] = entry;
+        save();
+        refresh();
+        updateProgress(tpl, log);
+      };
+
+      // Update the rows in place, so the keyboard stays open while you write.
+      function refresh() {
+        rows.forEach(({ row, inputs, ok }, i) => {
+          row.classList.toggle("done", sets[i].done);
+          ok.textContent = sets[i].done ? "✓" : "○";
+          ok.setAttribute("aria-pressed", String(sets[i].done));
+          fields.forEach(({ key }, f) => {
+            inputs[f].placeholder = sets[i].done ? "–" : fmtNum(suggestion(sets, i, key, lastSets)) || "–";
+          });
+        });
+        const done = sets.filter(s => s.done).length;
+        card.classList.toggle("is-done", isDone(entry));
+        badge.textContent = isDone(entry) ? "✓ Fatto" : `${done}/${sets.length}`;
+        badge.classList.toggle("hidden", done === 0);
+      }
+
+      function drawRows() {
+        box.innerHTML = type === "sets"
+          ? `<div class="set-row set-head"><span>Serie</span>${fields.map(f => `<span>${f.label}</span>`).join("")}<span></span></div>`
+          : `<div class="set-row time set-head"><span>Minuti</span><span></span></div>`;
+        rows = sets.map((set, i) => {
+          const row = document.createElement("div");
+          row.className = type === "time" ? "set-row time" : "set-row";
+
+          if (type === "sets") {
+            const num = document.createElement("button");
+            num.type = "button";
+            num.className = "set-num";
+            num.textContent = String(i + 1);
+            num.setAttribute("aria-label", `Togli la serie ${i + 1}`);
+            num.onclick = () => {
+              if (sets.length === 1) { alert("Serve almeno una serie."); return; }
+              if (!confirm(`Togliere la serie ${i + 1}?`)) return;
+              sets.splice(i, 1);
+              drawRows();
+              store();
+            };
+            row.appendChild(num);
+          }
+
+          const inputs = fields.map(({ key, label, mode }) => {
+            const inp = document.createElement("input");
+            inp.type = "text";
+            inp.inputMode = mode;
+            inp.autocomplete = "off";
+            inp.value = fmtNum(set[key]);
+            inp.setAttribute("aria-label", type === "sets" ? `${label}, serie ${i + 1}` : label);
+            let valid = inp.value;
+            inp.oninput = () => {
+              const pattern = mode === "numeric" ? /^\d{0,4}$/ : /^\d{0,4}([.,]\d{0,2})?$/;
+              if (!pattern.test(inp.value)) { inp.value = valid; return; }
+              valid = inp.value;
+              set[key] = parseNum(valid);
+              store();
+            };
+            // Select the old number: a new one replaces it.
+            inp.onfocus = () => inp.select();
+            row.appendChild(inp);
+            return inp;
+          });
+
+          const ok = document.createElement("button");
+          ok.type = "button";
+          ok.className = "set-ok";
+          ok.setAttribute("aria-label", type === "sets" ? `Serie ${i + 1} fatta` : "Fatto");
+          ok.onclick = () => {
+            if (set.done) {
+              set.done = false;
+            } else {
+              confirmSet(sets, i, fields, lastSets);
+              fields.forEach(({ key }, f) => { inputs[f].value = fmtNum(set[key]); });
+            }
+            store();
+            // Start the rest, but not after the last set of the session or in another day.
+            const sessionDone = tpl.exercises.every(e => isDone(log.exercises[e.id]));
+            const isToday = logKey() === logKey(getISOWeekValue(), todayIndex());
+            if (set.done && type === "sets" && isToday && !sessionDone) restartTimer();
+          };
+          row.appendChild(ok);
+          box.appendChild(row);
+          return { row, inputs, ok };
+        });
+        refresh();
+      }
+
+      const add = card.querySelector(".add-set");
+      if (add) add.onclick = () => {
+        sets.push(cleanSet({}));
+        drawRows();
+        store();
+      };
+
+      const note = card.querySelector(".ex-note");
+      note.classList.toggle("hidden", !entry.note);
+      note.oninput = () => { entry.note = note.value; store(); };
+      card.querySelector(".note-btn").onclick = () => {
+        // A written note stays visible.
+        note.classList.toggle("hidden", !entry.note && !note.classList.contains("hidden"));
+        if (!note.classList.contains("hidden")) note.focus();
+      };
+
+      drawRows();
+      return card;
+    }
+
     function renderSession() {
-      const tplId = state.weekSchedule[selectedDay] || "REST";
-      const tpl = state.templates[tplId] || DEFAULT_TEMPLATES.REST;
+      const tpl = planFor();
       const log = getLog();
+      const key = logKey();
+      const save = () => {
+        log.plan = structuredClone(tpl);
+        state.logs[key] = log;
+        saveState();
+      };
 
       document.getElementById("sessionTitle").textContent = tpl.name;
       const when = fmtLong.format(dayDate(currentWeek, selectedDay));
       document.getElementById("sessionSubtitle").textContent = when.charAt(0).toUpperCase() + when.slice(1);
 
-      renderScale("sncPre", SNC_PRE, log.sncPre || "", v => { log.sncPre = v; saveState(); });
-      renderScale("sncPost", SNC_POST, log.sncPost || "", v => { log.sncPost = v; saveState(); });
+      renderScale("sncPre", SNC_PRE, log.sncPre || "", v => { log.sncPre = v; save(); });
+      renderScale("sncPost", SNC_POST, log.sncPost || "", v => { log.sncPost = v; save(); });
 
       const notes = document.getElementById("sessionNotes");
       notes.value = log.notes || "";
-      notes.oninput = () => { log.notes = notes.value; saveState(); };
+      notes.oninput = () => { log.notes = notes.value; save(); };
 
-      renderComplete(log);
+      renderComplete(log, save);
 
       const list = document.getElementById("exerciseList");
       list.innerHTML = "";
 
-      tpl.exercises.forEach(ex => {
-        const entry = { ...emptyEntry(), ...(log.exercises[ex.id] || {}) };
-        const last = lastEntry(ex.id);
-        const lastText = last ? [last.load, last.reps, last.rir && `RIR/RPE ${last.rir}`].filter(Boolean).join(" · ") : "";
-        const card = document.createElement("div");
-        card.className = "ex-card";
-        card.classList.toggle("is-done", isDone(entry));
-        card.innerHTML = `
-          <div class="ex-top">
-            <div>
-              <div class="ex-name">${esc(ex.name)}</div>
-              <div class="ex-meta">Target: ${esc(ex.target)}</div>
-            </div>
-            <span class="ex-badge">✓ Fatto</span>
-          </div>
-          ${last ? `<div class="ex-last">Ultima volta: <strong>${esc(lastText)}</strong></div>` : ""}
-          <div class="log-grid">
-            <label class="mini"><span>Carico</span>
-              <input type="text" data-field="load" placeholder="kg / corpo" value="${esc(entry.load)}" autocomplete="off" enterkeyhint="next" /></label>
-            <label class="mini"><span>Serie × rep</span>
-              <input type="text" data-field="reps" placeholder="4x6 / min" value="${esc(entry.reps)}" autocomplete="off" enterkeyhint="next" /></label>
-            <label class="mini"><span>RIR / RPE</span>
-              <input type="text" data-field="rir" placeholder="2" value="${esc(entry.rir)}" autocomplete="off" enterkeyhint="next" /></label>
-          </div>
-          <input type="text" data-field="note" placeholder="Nota tecnica (opzionale)" value="${esc(entry.note)}" autocomplete="off" enterkeyhint="done" />
-        `;
-        card.querySelectorAll("[data-field]").forEach(inp => {
-          inp.addEventListener("input", () => {
-            const current = { ...emptyEntry(), ...(log.exercises[ex.id] || {}) };
-            current[inp.dataset.field] = inp.value;
-            current.done = isDone(current);
-            log.exercises[ex.id] = current;
-            saveState();
-            card.classList.toggle("is-done", current.done);
-            updateProgress(tpl, log);
-          });
-        });
-        list.appendChild(card);
-      });
+      tpl.exercises.forEach(ex => list.appendChild(exerciseCard(ex, tpl, log, save)));
 
       updateProgress(tpl, log);
     }
@@ -949,12 +1264,19 @@
           <div style="display:flex; flex-wrap:wrap; gap:8px; flex:1;">
             <input type="text" value="${esc(ex.name)}" style="flex:2; min-width:180px;" />
             <input type="text" value="${esc(ex.target)}" style="flex:1; min-width:140px;" />
+            <select aria-label="Tipo" style="flex:1; min-width:140px;">
+              <option value="sets">Serie</option>
+              <option value="time">Tempo</option>
+            </select>
           </div>
           <button type="button" class="danger">Rimuovi</button>
         `;
         const [nameInp, targetInp] = div.querySelectorAll("input");
         nameInp.oninput = () => { ex.name = nameInp.value; saveState(); };
         targetInp.oninput = () => { ex.target = targetInp.value; saveState(); };
+        const typeSel = div.querySelector("select");
+        typeSel.value = exType(ex);
+        typeSel.onchange = () => { ex.type = typeSel.value; saveState(); };
         div.querySelector("button").onclick = () => {
           tpl.exercises.splice(idx, 1);
           saveState();
@@ -964,37 +1286,283 @@
       });
     }
 
+    // ---------- Progress ----------
+    // Each metric gives one number for a session, or null when the session has no such data.
+    const maxOf = values => (values.length ? Math.max(...values) : null);
+    const loaded = sets => sets.filter(s => s.kg > 0);
+    const METRICS = {
+      strength: {
+        label: "Forza", unit: "kg", digits: 0,
+        hint: "Massimale stimato dalla serie migliore, con rep e RIR. Senza RIR conta come 0.",
+        // Epley formula. The reps in reserve count as reps.
+        value: sets => maxOf(loaded(sets).filter(s => s.reps > 0).map(s => s.kg * (1 + (s.reps + (s.rir ?? 0)) / 30)))
+      },
+      max: {
+        label: "Carico max", unit: "kg", digits: 2, hint: "La serie più pesante della seduta.",
+        value: sets => maxOf(loaded(sets).map(s => s.kg))
+      },
+      volume: {
+        label: "Volume", unit: "kg", digits: 0, hint: "Somma di kg × rep: quanto lavoro, non quanta forza.",
+        value: sets => loaded(sets).reduce((sum, s) => sum + s.kg * (s.reps ?? 0), 0) || null
+      },
+      reps: {
+        label: "Rep", unit: "rep", digits: 0, hint: "Ripetizioni della serie migliore senza carico.",
+        value: sets => maxOf(sets.filter(s => !s.kg && s.reps > 0).map(s => s.reps))
+      },
+      time: {
+        label: "Minuti", unit: "min", digits: 2, hint: "Minuti della seduta.",
+        value: sets => sets.reduce((sum, s) => sum + (s.min ?? 0), 0) || null
+      }
+    };
+    const roundTo = (n, digits) => Number(n.toFixed(digits));
+    const fmtMetric = (n, m) => `${roundTo(n, m.digits).toLocaleString("it-IT")} ${m.unit}`;
+
+    // Every exercise with confirmed sets, also when it is no longer in a template.
+    function trackedExercises() {
+      const found = new Map();
+      for (const key of Object.keys(state.logs).sort()) {
+        const log = state.logs[key];
+        for (const [id, entry] of Object.entries(log.exercises)) {
+          const sets = entry.sets.filter(s => s.done);
+          if (!sets.length) continue;
+          const old = log.plan?.exercises.find(ex => ex.id === id);
+          const item = found.get(id) || { id, name: id, type: "sets", sessions: [] };
+          if (old) { item.name = old.name; item.type = exType(old); }
+          const [week, day] = key.split("__");
+          item.sessions.push({ date: dayDate(week, Number(day)), sets });
+          found.set(id, item);
+        }
+      }
+      // The current name and type win over those in the history.
+      for (const tpl of Object.values(state.templates)) {
+        for (const ex of tpl.exercises) {
+          const item = found.get(ex.id);
+          if (item) { item.name = ex.name; item.type = exType(ex); }
+        }
+      }
+      return [...found.values()].sort((a, b) => a.name.localeCompare(b.name, "it"));
+    }
+
+    // The metrics that have data for this exercise.
+    function metricsFor(item) {
+      const keys = item.type === "time" ? ["time"] : ["strength", "max", "volume", "reps"];
+      return keys.filter(k => item.sessions.some(s => METRICS[k].value(s.sets) != null));
+    }
+
+    // Strength first, but above 12 reps the estimate is not reliable: then the top load.
+    function defaultMetric(item) {
+      const keys = metricsFor(item);
+      if (!keys.includes("strength")) return keys[0];
+      const sets = loaded(item.sessions.at(-1).sets).filter(s => s.reps > 0);
+      const heaviest = sets.sort((a, b) => b.kg - a.kg)[0];
+      return heaviest && heaviest.reps > 12 ? "max" : "strength";
+    }
+
+    // Round axis values that contain min and max.
+    function axisTicks(min, max) {
+      const span = max - min || Math.max(1, max * 0.1);
+      const raw = span / 3;
+      const pow = 10 ** Math.floor(Math.log10(raw));
+      const step = [1, 2, 2.5, 5, 10].find(k => k * pow >= raw) * pow;
+      const first = Math.max(0, Math.floor((min === max ? min - span / 2 : min) / step));
+      const last = Math.ceil((min === max ? max + span / 2 : max) / step);
+      return Array.from({ length: last - first + 1 }, (_, i) => Number(((first + i) * step).toFixed(6)));
+    }
+
+    function spanText(from, to) {
+      const days = Math.round((to - from) / 86400000);
+      if (days < 14) return days === 1 ? "1 giorno" : `${days} giorni`;
+      return `${Math.round(days / 7)} settimane`;
+    }
+
+    const fmtFull = new Intl.DateTimeFormat("it-IT", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+    let progressId = null;
+    let progressMetric = null;
+    let progressAll = false;
+
+    function renderProgress() {
+      const el = id => document.getElementById(id);
+      const items = trackedExercises().filter(item => metricsFor(item).length);
+      el("progressEmpty").classList.toggle("hidden", items.length > 0);
+      el("progressBody").classList.toggle("hidden", items.length === 0);
+      if (!items.length) return;
+
+      // First time: the exercise with the most sessions.
+      const item = items.find(i => i.id === progressId) ||
+        items.reduce((a, b) => (b.sessions.length > a.sessions.length ? b : a));
+      progressId = item.id;
+      const keys = metricsFor(item);
+      if (!keys.includes(progressMetric)) progressMetric = defaultMetric(item);
+      const metric = METRICS[progressMetric];
+
+      const select = el("progressExercise");
+      select.innerHTML = items.map(i => `<option value="${esc(i.id)}">${esc(i.name)}</option>`).join("");
+      select.value = item.id;
+      select.onchange = () => {
+        progressId = select.value;
+        progressMetric = null;
+        progressAll = false;
+        renderProgress();
+      };
+
+      const box = el("progressMetrics");
+      box.classList.toggle("hidden", keys.length < 2);
+      box.innerHTML = "";
+      keys.forEach(k => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.textContent = METRICS[k].label;
+        b.classList.toggle("primary", k === progressMetric);
+        b.setAttribute("aria-pressed", String(k === progressMetric));
+        b.onclick = () => { progressMetric = k; renderProgress(); };
+        box.appendChild(b);
+      });
+
+      const points = item.sessions
+        .map(s => ({ ...s, value: metric.value(s.sets) }))
+        .filter(p => p.value != null);
+      const first = points[0];
+      const last = points.at(-1);
+      el("progressValue").textContent = fmtMetric(last.value, metric);
+      const diff = roundTo(roundTo(last.value, metric.digits) - roundTo(first.value, metric.digits), metric.digits);
+      el("progressDelta").textContent = points.length < 2
+        ? "Prima seduta: la linea compare dalla seconda."
+        : `${diff > 0 ? "+" : diff < 0 ? "−" : "±"}${fmtMetric(Math.abs(diff), metric)} in ${spanText(first.date, last.date)}`;
+      el("progressHint").textContent = metric.hint;
+
+      drawChart(el("progressChart"), points, metric, `${metric.label}, ${item.name}`, p => {
+        const sets = p.sets
+          .map(s => setText(s, item.type) + (s.rir == null ? "" : ` (RIR ${fmtNum(s.rir)})`))
+          .filter(Boolean).join(" · ");
+        el("progressReadout").innerHTML =
+          `<strong>${esc(fmtMetric(p.value, metric))}</strong> <span>${esc(fmtFull.format(p.date))}</span><br />${esc(sets)}`;
+      });
+
+      // The same data as a table, newest first. Sessions without this metric show a dash.
+      el("progressColumn").textContent = metric.label;
+      const sessions = [...item.sessions].reverse();
+      el("progressRows").innerHTML = (progressAll ? sessions : sessions.slice(0, 8)).map(s => {
+        const v = metric.value(s.sets);
+        return `<tr><td>${esc(fmtShort.format(s.date))}</td>
+          <td>${esc(s.sets.map(x => setText(x, item.type)).filter(Boolean).join(" · "))}</td>
+          <td>${v == null ? "–" : esc(fmtMetric(v, metric))}</td></tr>`;
+      }).join("");
+      el("progressMore").classList.toggle("hidden", progressAll || sessions.length <= 8);
+      el("progressMore").onclick = () => { progressAll = true; renderProgress(); };
+    }
+
+    // Line chart as inline SVG. Tap, drag, or use the arrow keys to choose a session.
+    function drawChart(box, points, metric, title, onSelect) {
+      const W = Math.max(240, box.clientWidth || 320);
+      const H = 210;
+      const ticks = axisTicks(Math.min(...points.map(p => p.value)), Math.max(...points.map(p => p.value)));
+      const tickText = ticks.map(t => t.toLocaleString("it-IT"));
+      const left = 12 + Math.max(...tickText.map(t => t.length)) * 6.5;
+      const right = W - 10;
+      const top = 12;
+      const bottom = H - 26;
+      const t0 = points[0].date.getTime();
+      const t1 = points.at(-1).date.getTime();
+      const x = t => (t1 === t0 ? (left + right) / 2 : left + 6 + ((t - t0) / (t1 - t0)) * (right - left - 12));
+      const y = v => bottom - ((v - ticks[0]) / (ticks.at(-1) - ticks[0])) * (bottom - top);
+      const xy = points.map(p => [x(p.date.getTime()), y(p.value)]);
+
+      const dates = t1 === t0 ? [[t0, "middle"]] : [[t0, "start"], [t1, "end"]];
+      if (t1 - t0 >= 14 * 86400000) dates.splice(1, 0, [(t0 + t1) / 2, "middle"]);
+      const dots = points.length <= 30 ? xy : [];
+
+      box.innerHTML = `
+        <svg viewBox="0 0 ${W} ${H}" height="${H}" tabindex="0" role="img" aria-label="${esc(title)}. I valori sono nella tabella sotto.">
+          ${ticks.map((t, i) => `<line class="grid" x1="${left}" x2="${right}" y1="${y(t)}" y2="${y(t)}" />
+            <text x="${left - 6}" y="${y(t) + 4}" text-anchor="end">${tickText[i]}</text>`).join("")}
+          ${dates.map(([t, anchor]) => `<text x="${x(t)}" y="${H - 6}" text-anchor="${anchor}">${esc(fmtShort.format(new Date(t)))}</text>`).join("")}
+          <line class="cross" y1="${top}" y2="${bottom}" />
+          <polyline class="line" points="${xy.map(p => p.map(n => n.toFixed(1)).join(",")).join(" ")}" />
+          ${dots.map(([cx, cy]) => `<circle class="dot" cx="${cx}" cy="${cy}" r="4.5" />`).join("")}
+          <circle class="dot selected" r="7" />
+        </svg>`;
+      const svg = box.querySelector("svg");
+      const cross = box.querySelector(".cross");
+      const mark = box.querySelector(".selected");
+      let selected = -1;
+
+      function choose(i) {
+        if (i === selected || i < 0 || i >= points.length) return;
+        selected = i;
+        cross.setAttribute("x1", xy[i][0]);
+        cross.setAttribute("x2", xy[i][0]);
+        mark.setAttribute("cx", xy[i][0]);
+        mark.setAttribute("cy", xy[i][1]);
+        onSelect(points[i]);
+      }
+      const nearest = e => {
+        const r = svg.getBoundingClientRect();
+        const px = ((e.clientX - r.left) / r.width) * W;
+        let best = 0;
+        xy.forEach(([cx], i) => { if (Math.abs(cx - px) < Math.abs(xy[best][0] - px)) best = i; });
+        choose(best);
+      };
+      svg.onpointerdown = nearest;
+      svg.onpointermove = nearest;
+      svg.onkeydown = e => {
+        const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+        if (!step) return;
+        e.preventDefault();
+        choose(selected + step);
+      };
+      choose(points.length - 1);
+    }
+
+    // The chart is drawn for the real width: draw it again when the width changes.
+    let lastWidth = window.innerWidth;
+    window.addEventListener("resize", () => {
+      if (window.innerWidth === lastWidth) return;
+      lastWidth = window.innerWidth;
+      if (!document.getElementById("viewProgress").classList.contains("hidden")) renderProgress();
+    });
+
     function renderAll() {
       renderWeekNav();
       renderWeek();
       renderSession();
     }
 
-    // Tabs
-    document.getElementById("tabSession").onclick = () => {
-      document.getElementById("viewSession").classList.remove("hidden");
-      document.getElementById("viewEdit").classList.add("hidden");
-      document.getElementById("tabSession").classList.add("primary");
-      document.getElementById("tabEdit").classList.remove("primary");
+    // The app can stay open for days: when a new day starts and "today" was selected, go to
+    // the new today. Not while the plan is being edited: then it happens on return to the session.
+    let knownToday = logKey(getISOWeekValue(), todayIndex());
+    function checkNewDay() {
+      const today = logKey(getISOWeekValue(), todayIndex());
+      if (today === knownToday || !document.getElementById("viewEdit").classList.contains("hidden")) return;
+      if (logKey() === knownToday) {
+        currentWeek = getISOWeekValue();
+        selectedDay = todayIndex();
+      }
+      knownToday = today;
       renderAll();
-    };
-    document.getElementById("tabEdit").onclick = () => {
-      document.getElementById("viewEdit").classList.remove("hidden");
-      document.getElementById("viewSession").classList.add("hidden");
-      document.getElementById("tabEdit").classList.add("primary");
-      document.getElementById("tabSession").classList.remove("primary");
-      renderEditTab();
-    };
+    }
+
+    // Tabs
+    function showTab(name) {
+      ["Session", "Progress", "Edit"].forEach(n => {
+        document.getElementById(`view${n}`).classList.toggle("hidden", n !== name);
+        document.getElementById(`tab${n}`).classList.toggle("primary", n === name);
+      });
+    }
+    document.getElementById("tabSession").onclick = () => { showTab("Session"); checkNewDay(); renderAll(); };
+    document.getElementById("tabProgress").onclick = () => { showTab("Progress"); renderProgress(); };
+    document.getElementById("tabEdit").onclick = () => { showTab("Edit"); renderEditTab(); };
 
     // Add exercise
     document.getElementById("btnAddEx").onclick = () => {
       const name = document.getElementById("newExName").value.trim();
-      const target = document.getElementById("newExTarget").value.trim() || "3x8-10 (RIR 2)";
+      const type = document.getElementById("newExType").value;
+      const target = document.getElementById("newExTarget").value.trim() || (type === "time" ? "10 min" : "3x8-10 (RIR 2)");
       if (!name) return;
       state.templates[activeEditTemplate].exercises.push({
         id: `${activeEditTemplate}_${Date.now()}`,
         name,
-        target
+        target,
+        type
       });
       document.getElementById("newExName").value = "";
       document.getElementById("newExTarget").value = "";
@@ -1006,7 +1574,7 @@
     document.getElementById("btnResetDefaults").onclick = () => {
       if (!confirm("Ripristinare i template base? I log storici restano salvati.")) return;
       state.templates = structuredClone(DEFAULT_TEMPLATES);
-      state.weekSchedule = { 0: "D1", 1: "D2", 2: "D3", 3: "D4", 4: "D5", 5: "REST", 6: "REST" };
+      state.weekSchedule = { ...DEFAULT_SCHEDULE };
       saveState();
       renderEditTab();
       renderWeek();
@@ -1033,11 +1601,11 @@
       const file = e.target.files?.[0];
       if (!file) return;
       try {
-        const parsed = JSON.parse(await file.text());
-        if (!parsed.templates || !parsed.logs) throw new Error("Formato non valido");
-        state = parsed;
-        saveState();
+        const imported = normalizeState(JSON.parse(await file.text()));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(imported));
+        state = imported;
         renderAll();
+        renderEditTab();
         alert("Backup importato correttamente.");
       } catch (err) {
         alert("Errore nell'importazione: " + err.message);
@@ -1133,6 +1701,12 @@
       updateTimerDisplay();
     }
 
+    // A new full rest, also when the timer already runs.
+    function restartTimer() {
+      remaining = duration;
+      startTimer();
+    }
+
     function pauseTimer() {
       if (endAt) remaining = secondsLeft();
       endAt = 0;
@@ -1162,7 +1736,7 @@
 
     // − / + change the rest time. A running or paused timer also gets the 30 s added or taken away.
     function adjustTimer(delta) {
-      const atStart = !endAt && remaining === duration;
+      const atStart = !endAt && (remaining === duration || remaining === 0);
       duration = Math.min(TIMER_MAX, Math.max(TIMER_MIN, duration + delta));
       localStorage.setItem(TIMER_KEY, String(duration));
       timerBox.classList.remove("finished");
@@ -1181,7 +1755,9 @@
 
     // Back from the background: correct the time at once (and ring if it ended), keep the screen on.
     document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible" && endAt) {
+      if (document.visibilityState !== "visible") return;
+      checkNewDay();
+      if (endAt) {
         requestWakeLock();
         tick();
       }

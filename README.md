@@ -8,6 +8,7 @@ A collection of small PWAs in vanilla JavaScript, served by GitHub Pages. No fra
 index.html              Start menu. It reads apps.json.
 apps.json               List of apps shown in the menu.
 manifest.webmanifest    Manifest of the menu.
+sw.js                   Service worker of the menu. It does not handle the apps.
 assets/                 Style and script of the menu.
 icons/                  Icons of the menu.
 apps/<app-id>/          One folder for each app:
@@ -16,6 +17,7 @@ apps/<app-id>/          One folder for each app:
   sw.js                 Service worker. Its scope is the app folder only.
   icons/                icon-192.png and icon-512.png.
 tools/make_icons.py     Makes simple icons. Needs only Python 3.
+tests/                  Tests of the app logic. They need only Node.js.
 ```
 
 ## Add an app
@@ -23,12 +25,12 @@ tools/make_icons.py     Makes simple icons. Needs only Python 3.
 1. Copy `apps/gym-tracker/` to `apps/<new-id>/`.
 2. Replace `index.html` with the new app.
 3. In `manifest.webmanifest`, change `name`, `short_name` and `description`.
-4. In `sw.js`, change the cache prefix `gym-tracker-` to `<new-id>-` (in two places).
+4. In `sw.js`, change `PREFIX` from `gym-tracker-` to `<new-id>-`.
 5. Make the icons:
    ```bash
    python3 tools/make_icons.py apps/<new-id>/icons "#16a34a" dot
    ```
-6. Add the app to `apps.json`.
+6. Add the app to `apps.json` and change `VERSION` in the root `sw.js`.
 
 ## Rules for each app
 
@@ -46,6 +48,12 @@ python3 -m http.server 8000
 ```
 
 Then open http://localhost:8000.
+
+## Run the tests
+
+```bash
+node --test tests/*.test.js
+```
 
 ## Publish on GitHub Pages
 

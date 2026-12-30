@@ -41,3 +41,8 @@ async function load() {
 
 search.addEventListener("input", () => render(search.value));
 load();
+
+// Offline cache of the menu. Each app registers its own service worker.
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("./sw.js").catch((err) => console.warn("SW non registrato:", err));
+}
