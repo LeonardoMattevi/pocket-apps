@@ -55,6 +55,12 @@ Then open http://localhost:8000.
 node --test tests/*.test.js
 ```
 
+## Publish on Cloudflare Workers
+
+`wrangler.jsonc` publishes the repository as static files. `.assetsignore` lists the files that stay out.
+
+In the Cloudflare dashboard: **Workers & Pages → Create application**, then choose the GitHub repository. Leave **Build command** empty and **Deploy command** as `npx wrangler deploy`. The project name must be the same as `name` in `wrangler.jsonc`. Then each push to `main` publishes the site.
+
 ## Publish on GitHub Pages
 
 ```bash

@@ -1,0 +1,7 @@
+{
+  // Cloudflare Workers configuration: static files only, no server code and no build.
+  // The files that are not published are listed in .assetsignore.
+  "name": "pocket-apps",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./" }
+}
